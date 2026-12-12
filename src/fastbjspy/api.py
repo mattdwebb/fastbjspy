@@ -8,7 +8,8 @@ class Design(InferenceMixin):
     def native_cluster(self,*,null=0.,engine='fast'):
         from ._native_cluster import native_cluster
         return native_cluster(self,null=null,engine=engine)
-    def __init__(self,data,*,outcome,cluster,time,assignment,covariates=()):
+    def __init__(self,data,*,outcome,cluster,time,assignment,covariates=(),_moment_provider=None):
+        self._moment_provider = _moment_provider
         self.outcome=outcome;self.cluster=cluster;self.time=time;self.covariates=list(covariates)
         columns=list(dict.fromkeys([outcome,cluster,time,*self.covariates]))
         self.data=data[columns].dropna().copy().reset_index(drop=True)
