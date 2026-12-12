@@ -13,6 +13,13 @@ def prepare(d):
     G=len(d.states);T=len(d.times);k=len(d.covariates);C=G*T
     q=np.tile(np.eye(T)[:,1:],(G,1));p=T-1+k
     x=d.data[d.covariates].to_numpy(float);y=d.data[d.outcome].to_numpy(float)
+    key=(y,x,np.ones(len(y)),d._rowstate,d._rowtime,d.times,d.states)
+    provider=getattr(d,'_moment_provider',None)
+    cached=provider.get(key) if provider is not None else None
+    if cached is not None:
+        d._bjs_moments=cached[2:]
+        d._bjs_assignment_cache=None
+        return
     xs=np.zeros((C,k));xy=np.zeros((C,k));xx=np.zeros((C,k,k))
     for j in range(k):
         xs[:,j]=np.bincount(d._rowcell,weights=x[:,j],minlength=C)
@@ -25,6 +32,8 @@ def prepare(d):
         zz[:,T-1:,:T-1]=zz[:,:T-1,T-1:].transpose(0,2,1);zz[:,T-1:,T-1:]=xx
     d._bjs_moments=(zs.reshape(G,T,p),zy.reshape(G,T,p),zz.reshape(G,T,p,p))
     d._bjs_assignment_cache=None
+    if provider is not None:
+        provider.put(key,(d.counts,d.ysum.reshape(G,T),*d._bjs_moments))
 
 
 def blocks(d,a):
